@@ -50,10 +50,10 @@ final class AclMatrix
 
             // Master karyawan (Staf/Atasan: tampilan terbatas)
             'employee:view'   => ['STAFF' => 'SELF', 'MANAGER' => 'TEAM', 'ADMIN' => 'ALL', 'OWNER' => 'ALL'],
-            'employee:create' => ['ADMIN' => 'ALL'],
-            'employee:update' => ['ADMIN' => 'ALL'],
-            'employee:delete' => ['ADMIN' => 'ALL'],
-            'employee:export' => ['ADMIN' => 'ALL'],
+            'employee:create' => ['ADMIN' => 'ALL', 'OWNER' => 'ALL'],
+            'employee:update' => ['ADMIN' => 'ALL', 'OWNER' => 'ALL'],
+            'employee:delete' => ['ADMIN' => 'ALL', 'OWNER' => 'ALL'],
+            'employee:export' => ['ADMIN' => 'ALL', 'OWNER' => 'ALL'],
 
             // Enrollment wajah
             'face:create' => ['STAFF' => 'SELF', 'MANAGER' => 'SELF', 'ADMIN' => 'ALL'],
