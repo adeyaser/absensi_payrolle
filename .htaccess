@@ -1,0 +1,14 @@
+# Arahkan semua permintaan di http://localhost/absensi/ ke folder public/
+# dan blokir akses langsung ke folder sensitif di luar public/.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Blokir akses langsung ke file/folder internal
+    RewriteRule ^(\.env|composer\.(json|lock)|package(-lock)?\.json|phpunit\.dist\.xml|spark|doc|app|writable|vendor|tests|resources|node_modules)(/|$) - [F,L,NC]
+
+    # Jika belum menuju public/, arahkan secara internal ke public/
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
