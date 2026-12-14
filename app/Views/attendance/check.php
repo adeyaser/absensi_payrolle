@@ -27,6 +27,10 @@ $nextType   = ! $checkedIn ? 'CHECK_IN' : (! $checkedOut ? 'CHECK_OUT' : null);
       <button type="button" id="btn-refresh-gps" class="text-xs text-teal-700 dark:text-teal-400 hover:underline">Perbarui GPS</button>
     </div>
     <div id="gps-chip" class="text-sm font-medium text-slate-600 dark:text-slate-300">Mencari sinyal GPS...</div>
+    <div id="gps-address" class="hidden flex items-start gap-1.5 text-xs text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 rounded-lg px-2.5 py-2">
+      <svg class="w-3.5 h-3.5 mt-0.5 shrink-0 text-teal-600 dark:text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+      <span id="gps-address-text" class="leading-relaxed">Mendeteksi alamat...</span>
+    </div>
     <div id="gps-detail" class="text-xs text-slate-500"></div>
   </div>
 
@@ -113,8 +117,59 @@ $nextType   = ! $checkedIn ? 'CHECK_IN' : (! $checkedOut ? 'CHECK_OUT' : null);
   // State GPS
   let currentCoords = null;
   let geoPassed = false;
+  let lastGeocodedKey = null;
   const gpsChip = document.getElementById('gps-chip');
+  const gpsAddressBox = document.getElementById('gps-address');
+  const gpsAddressText = document.getElementById('gps-address-text');
   const gpsDetail = document.getElementById('gps-detail');
+
+  async function resolveGpsAddress(lat, lng) {
+    gpsAddressBox.classList.remove('hidden');
+    if (!navigator.onLine) {
+      gpsAddressText.textContent = 'Mode offline: alamat GPS tidak dapat dimuat.';
+      return;
+    }
+
+    const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+    if (key === lastGeocodedKey && gpsAddressText.dataset.resolved === '1') {
+      return;
+    }
+
+    gpsAddressText.textContent = 'Mendeteksi alamat dari GPS...';
+    gpsAddressText.dataset.resolved = '0';
+
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1&accept-language=id`;
+      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.display_name) {
+          gpsAddressText.textContent = data.display_name;
+          gpsAddressText.dataset.resolved = '1';
+          lastGeocodedKey = key;
+          return;
+        }
+      }
+    } catch {}
+
+    // Fallback jika Nominatim sedang sibuk / rate-limit
+    try {
+      const fbUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=id`;
+      const res = await fetch(fbUrl, { headers: { 'Accept': 'application/json' } });
+      if (res.ok) {
+        const d = await res.json();
+        const parts = [d.locality, d.city, d.principalSubdivision, d.countryName].filter(Boolean);
+        if (parts.length > 0) {
+          gpsAddressText.textContent = parts.join(', ');
+          gpsAddressText.dataset.resolved = '1';
+          lastGeocodedKey = key;
+          return;
+        }
+      }
+    } catch {}
+
+    gpsAddressText.textContent = 'Alamat tidak dapat dimuat otomatis (koordinat tetap tercatat).';
+  }
 
   async function updateGpsPreview(coords) {
     currentCoords = {
@@ -123,6 +178,7 @@ $nextType   = ! $checkedIn ? 'CHECK_IN' : (! $checkedOut ? 'CHECK_OUT' : null);
       accuracy: coords.accuracy,
     };
     gpsDetail.textContent = `Akurasi ±${Math.round(coords.accuracy)} m · ${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`;
+    resolveGpsAddress(coords.latitude, coords.longitude);
 
     if (!navigator.onLine) {
       geoPassed = true;
