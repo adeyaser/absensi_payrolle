@@ -31,41 +31,34 @@ class SettingController extends BaseController
         $themeHex  = (string) ($brand['palette']['c600'] ?? '#0f766e');
         $bgHex     = ! empty($brand['bg_color']) ? (string) $brand['bg_color'] : '#f8fafc';
 
-        $icons = [];
+        $logoVer = '1';
         if (! empty($brand['logo_path'])) {
             $relPath  = ltrim((string) $brand['logo_path'], '/');
             $fullPath = FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $relPath);
-            $ext      = strtolower(pathinfo($relPath, PATHINFO_EXTENSION));
-            $mimeMap  = [
-                'png'  => 'image/png',
-                'jpg'  => 'image/jpeg',
-                'jpeg' => 'image/jpeg',
-                'webp' => 'image/webp',
-                'svg'  => 'image/svg+xml',
-            ];
-            $mime = $mimeMap[$ext] ?? 'image/png';
             if (is_file($fullPath)) {
-                $ver     = (string) (@filemtime($fullPath) ?: '1');
-                $logoUrl = base_url($relPath) . '?v=' . $ver;
-                if ($mime === 'image/svg+xml') {
-                    $icons[] = ['src' => $logoUrl, 'sizes' => 'any', 'type' => $mime, 'purpose' => 'any maskable'];
-                } else {
-                    $icons[] = ['src' => $logoUrl, 'sizes' => '192x192', 'type' => $mime, 'purpose' => 'any'];
-                    $icons[] = ['src' => $logoUrl, 'sizes' => '512x512', 'type' => $mime, 'purpose' => 'any maskable'];
-                }
+                $logoVer = (string) (@filemtime($fullPath) ?: '1');
             }
         }
+        $vHash = substr(md5($appName . '|' . $themeHex . '|' . $logoVer), 0, 8);
 
-        if ($icons === []) {
-            $icons[] = [
-                'src'     => base_url('assets/icons/icon.svg'),
-                'sizes'   => 'any',
-                'type'    => 'image/svg+xml',
+        // Gunakan ikon PNG persegi 192x192 & 512x512 agar Chrome/Android/Edge selalu memenuhi syarat install PWA
+        $icons = [
+            [
+                'src'     => base_url('pwa-icon/192.png') . '?v=' . $vHash,
+                'sizes'   => '192x192',
+                'type'    => 'image/png',
+                'purpose' => 'any',
+            ],
+            [
+                'src'     => base_url('pwa-icon/512.png') . '?v=' . $vHash,
+                'sizes'   => '512x512',
+                'type'    => 'image/png',
                 'purpose' => 'any maskable',
-            ];
-        }
+            ],
+        ];
 
         $manifest = [
+            'id'               => rtrim(base_url(), '/') . '/',
             'name'             => $appName,
             'short_name'       => $shortName,
             'description'      => $tagline !== '' ? $tagline : 'Aplikasi absensi geofence dan verifikasi wajah.',
@@ -82,6 +75,85 @@ class SettingController extends BaseController
             ->setHeader('Content-Type', 'application/manifest+json; charset=utf-8')
             ->setHeader('Cache-Control', 'no-cache, must-revalidate')
             ->setBody((string) json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    }
+
+    /**
+     * Hasilkan ikon PNG persegi (192x192 atau 512x512) dari Logo Pengaturan (atau monogram warna tema).
+     * Diperlukan agar Chrome/Edge/Android selalu memicu event beforeinstallprompt & splash screen native.
+     */
+    public function pwaIcon(int $size): ResponseInterface
+    {
+        $size  = in_array($size, [192, 512], true) ? $size : 192;
+        $brand = $this->brandingService()->get();
+
+        $img = imagecreatetruecolor($size, $size);
+        imagealphablending($img, true);
+        imagesavealpha($img, true);
+
+        $themeHex = ltrim((string) ($brand['palette']['c600'] ?? '#0f766e'), '#');
+        $r        = hexdec(substr($themeHex, 0, 2));
+        $g        = hexdec(substr($themeHex, 2, 2));
+        $b        = hexdec(substr($themeHex, 4, 2));
+
+        $drawnLogo = false;
+        if (! empty($brand['logo_path'])) {
+            $relPath  = ltrim((string) $brand['logo_path'], '/');
+            $fullPath = FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $relPath);
+            if (is_file($fullPath)) {
+                $raw = @file_get_contents($fullPath);
+                $src = $raw !== false ? @imagecreatefromstring($raw) : false;
+                if ($src !== false) {
+                    $white = imagecolorallocate($img, 255, 255, 255);
+                    imagefilledrectangle($img, 0, 0, $size, $size, $white);
+
+                    $sw    = imagesx($src);
+                    $sh    = imagesy($src);
+                    $pad   = (int) round($size * 0.12);
+                    $maxW  = $size - $pad * 2;
+                    $maxH  = $size - $pad * 2;
+                    $scale = min($maxW / max(1, $sw), $maxH / max(1, $sh));
+                    $dw    = max(1, (int) round($sw * $scale));
+                    $dh    = max(1, (int) round($sh * $scale));
+                    $dx    = (int) round(($size - $dw) / 2);
+                    $dy    = (int) round(($size - $dh) / 2);
+
+                    imagecopyresampled($img, $src, $dx, $dy, 0, 0, $dw, $dh, $sw, $sh);
+                    imagedestroy($src);
+                    $drawnLogo = true;
+                }
+            }
+        }
+
+        if (! $drawnLogo) {
+            $bgColor = imagecolorallocate($img, $r, $g, $b);
+            imagefilledrectangle($img, 0, 0, $size, $size, $bgColor);
+
+            $white = imagecolorallocate($img, 255, 255, 255);
+            $ini   = mb_strtoupper(mb_substr((string) ($brand['app_name'] ?? 'A'), 0, 1));
+            $font  = 5;
+            $fw    = imagefontwidth($font);
+            $fh    = imagefontheight($font);
+            // Gambar huruf monogram di tengah menggunakan bitmap skala
+            $tmp   = imagecreatetruecolor($fw + 4, $fh + 4);
+            $tBg   = imagecolorallocate($tmp, $r, $g, $b);
+            $tFg   = imagecolorallocate($tmp, 255, 255, 255);
+            imagefilledrectangle($tmp, 0, 0, $fw + 4, $fh + 4, $tBg);
+            imagestring($tmp, $font, 2, 2, $ini, $tFg);
+            $box = (int) round($size * 0.55);
+            $off = (int) round(($size - $box) / 2);
+            imagecopyresized($img, $tmp, $off, $off, 0, 0, $box, $box, $fw + 4, $fh + 4);
+            imagedestroy($tmp);
+        }
+
+        ob_start();
+        imagepng($img, null, 6);
+        $png = (string) ob_get_clean();
+        imagedestroy($img);
+
+        return $this->response
+            ->setHeader('Content-Type', 'image/png')
+            ->setHeader('Cache-Control', 'public, max-age=86400')
+            ->setBody($png);
     }
 
     public function index(): string

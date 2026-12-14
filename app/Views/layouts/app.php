@@ -212,19 +212,20 @@ $sheetItems    = array_values(array_filter($allItems, static fn ($i) => ! in_arr
       </header>
 
       <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 md:px-7 md:py-6">
-        <!-- Banner Instalasi PWA ke Perangkat -->
-        <div id="pwa-install-banner" class="hidden mb-4 rounded-2xl bg-teal-50/90 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800/80 px-4 py-3 flex items-center justify-between gap-3">
+        <!-- Banner Instalasi PWA ke Perangkat & Notifikasi -->
+        <div id="pwa-install-banner" class="hidden mb-4 rounded-2xl bg-teal-50/90 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="w-8 h-8 rounded-xl bg-brand inline-flex items-center justify-center shrink-0">
               <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
             </span>
             <div class="min-w-0">
               <div class="text-xs font-semibold text-slate-900 dark:text-white truncate">Pasang <?= esc($brand['app_name']) ?> di Perangkat</div>
-              <div class="text-[11px] text-slate-600 dark:text-slate-300">Akses lebih cepat dari layar utama &amp; terima notifikasi langsung.</div>
+              <div class="text-[11px] text-slate-600 dark:text-slate-300">Akses cepat dari layar utama &amp; terima notifikasi langsung.</div>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="window.PwaInstall.prompt()" class="btn-primary text-xs py-1.5 px-3">Pasang</button>
+            <button type="button" data-notif-enable-btn onclick="window.DeviceNotify.requestPermission()" class="hidden btn-secondary text-xs py-1.5 px-3">Aktifkan Notifikasi</button>
             <button type="button" onclick="window.PwaInstall.dismissBanner()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Tutup banner">
               <svg width="14" height="14" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>

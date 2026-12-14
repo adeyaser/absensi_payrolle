@@ -85,15 +85,10 @@
 
   function refreshInstallUI() {
     const installed = isStandaloneApp();
-    const canShow = !installed && (deferredInstallPrompt !== null || isIosSafari());
     const dismissed = localStorage.getItem(DISMISS_INSTALL_KEY) === '1';
 
     document.querySelectorAll('[data-pwa-install-btn]').forEach((el) => {
-      if (installed) {
-        el.classList.add('hidden');
-      } else {
-        el.classList.remove('hidden');
-      }
+      el.classList.toggle('hidden', installed);
     });
 
     document.querySelectorAll('[data-pwa-installed-badge]').forEach((el) => {
@@ -102,7 +97,7 @@
 
     const banner = document.getElementById('pwa-install-banner');
     if (banner) {
-      banner.classList.toggle('hidden', !canShow || dismissed);
+      banner.classList.toggle('hidden', installed || dismissed);
     }
   }
 

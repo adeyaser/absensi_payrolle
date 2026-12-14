@@ -7,8 +7,9 @@ use CodeIgniter\Router\RouteCollection;
  */
 $routes->get('/', static fn () => redirect()->to('/dashboard'));
 
-// Auth publik & PWA Manifest dinamis (mengambil logo & nama sistem dari Pengaturan)
+// Auth publik & PWA Manifest + Ikon PNG dinamis (mengambil logo & nama sistem dari Pengaturan)
 $routes->get('manifest.json', 'SettingController::manifest');
+$routes->get('pwa-icon/(:num).png', 'SettingController::pwaIcon/$1');
 $routes->get('login', 'AuthController::loginForm');
 $routes->get('captcha', 'AuthController::captcha');
 $routes->post('login', 'AuthController::login', ['filter' => 'throttle:10,60']);
