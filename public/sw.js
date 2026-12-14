@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'absensi-shell-v3';
+const SHELL_CACHE = 'absensi-shell-v4';
 const MODEL_CACHE = 'absensi-face-models-v1';
 
 const BASE = new URL('./', self.location.href).pathname.replace(/\/$/, '');
@@ -81,4 +81,26 @@ self.addEventListener('fetch', (event) => {
         .catch(() => caches.match(request)),
     );
   }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || u('/notifications');
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) {
+          client.focus();
+          if ('navigate' in client) {
+            client.navigate(targetUrl).catch(() => {});
+          }
+          return;
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    }),
+  );
 });

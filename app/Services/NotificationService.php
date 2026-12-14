@@ -62,6 +62,20 @@ class NotificationService
             ->get()->getResultArray();
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function listUnread(string $userId, int $limit = 5): array
+    {
+        return $this->db->table('notifications')
+            ->select('id, title, body, link, created_at')
+            ->where('user_id', $userId)
+            ->where('read_at IS NULL', null, false)
+            ->orderBy('created_at', 'DESC')
+            ->limit($limit)
+            ->get()->getResultArray();
+    }
+
     public function markRead(string $userId, ?string $notificationId = null): void
     {
         $b = $this->db->table('notifications')

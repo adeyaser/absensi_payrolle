@@ -102,7 +102,7 @@ $sheetItems    = array_values(array_filter($allItems, static fn ($i) => ! in_arr
   <meta name="app-base" content="<?= esc(rtrim(base_url(), '/')) ?>">
   <meta name="csrf-token" content="<?= esc(csrf_hash()) ?>">
   <title><?= esc($pageTitle ?? $brand['app_name']) ?> — <?= esc($brand['app_name']) ?></title>
-  <link rel="manifest" href="<?= base_url('manifest.webmanifest') ?>">
+  <link rel="manifest" href="<?= base_url('manifest.json') ?>">
   <link rel="icon" href="<?= esc($logoUrl ?? base_url('assets/icons/icon.svg')) ?>">
   <link rel="apple-touch-icon" href="<?= esc($logoUrl ?? base_url('assets/icons/icon.svg')) ?>">
   <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= $cssVer ?>">
@@ -114,7 +114,8 @@ $sheetItems    = array_values(array_filter($allItems, static fn ($i) => ! in_arr
   <style><?= \App\Services\BrandingService::buildInlineCss($brand) ?></style>
   <?= $this->renderSection('head') ?>
 </head>
-<body class="min-h-full">
+<body class="min-h-full" data-authenticated="<?= $currentUser !== null ? '1' : '0' ?>">
+  <?= view('partials/splash', ['brand' => $brand, 'logoUrl' => $logoUrl]) ?>
   <div id="offline-banner" class="hidden bg-amber-600 text-white text-xs font-medium text-center py-1.5 px-3">
     Mode offline aktif. Absen tetap dicatat dan dikirim otomatis saat koneksi kembali.
   </div>
@@ -149,7 +150,9 @@ $sheetItems    = array_values(array_filter($allItems, static fn ($i) => ! in_arr
                   <svg width="16" height="16" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><?= $icons[$item['key']] ?? '' ?></svg>
                   <span class="truncate"><?= esc($item['label']) ?></span>
                 </span>
-                <?php if (! empty($item['badge'])): ?>
+                <?php if ($item['key'] === 'notifications'): ?>
+                  <span data-notif-badge class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold <?= $isActive ? 'bg-white/20 text-white' : 'bg-rose-500 text-white' ?> <?= empty($item['badge']) ? 'hidden' : '' ?>"><?= (int) ($item['badge'] ?? 0) ?></span>
+                <?php elseif (! empty($item['badge'])): ?>
                   <span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold <?= $isActive ? 'bg-white/20 text-white' : 'bg-rose-500 text-white' ?>"><?= (int) $item['badge'] ?></span>
                 <?php endif; ?>
               </a>
@@ -159,6 +162,16 @@ $sheetItems    = array_values(array_filter($allItems, static fn ($i) => ! in_arr
       </nav>
 
       <?php if ($currentUser !== null): ?>
+        <div class="px-3 pb-2 space-y-1.5 shrink-0">
+          <button type="button" data-pwa-install-btn onclick="window.PwaInstall.prompt()" class="hidden w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-teal-50 text-teal-800 hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-950 transition-colors">
+            <svg width="15" height="15" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+            <span>Pasang ke Perangkat</span>
+          </button>
+          <button type="button" data-notif-enable-btn onclick="window.DeviceNotify.requestPermission()" class="hidden w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 transition-colors">
+            <svg width="15" height="15" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><?= $icons['notifications'] ?></svg>
+            <span>Aktifkan Notifikasi</span>
+          </button>
+        </div>
         <div class="p-3.5 border-t border-slate-200/70 dark:border-zinc-800 text-xs shrink-0">
           <div class="font-semibold truncate"><?= esc($currentUser->displayName) ?></div>
           <div class="text-slate-500 dark:text-zinc-400 mb-2"><?= esc($currentUser->roleName) ?></div>
@@ -189,9 +202,7 @@ $sheetItems    = array_values(array_filter($allItems, static fn ($i) => ! in_arr
           <div class="flex items-center gap-1 shrink-0">
             <a href="<?= base_url('notifications') ?>" class="relative p-2 rounded-full text-slate-600 dark:text-zinc-300" aria-label="Notifikasi">
               <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><?= $icons['notifications'] ?></svg>
-              <?php if (! empty($unreadNotifications)): ?>
-                <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
-              <?php endif; ?>
+              <span data-notif-dot class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 <?= empty($unreadNotifications) ? 'hidden' : '' ?>"></span>
             </a>
             <button type="button" onclick="toggleTheme()" class="p-2 rounded-full text-slate-600 dark:text-zinc-300" aria-label="Ganti tema">
               <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
@@ -201,6 +212,24 @@ $sheetItems    = array_values(array_filter($allItems, static fn ($i) => ! in_arr
       </header>
 
       <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 md:px-7 md:py-6">
+        <!-- Banner Instalasi PWA ke Perangkat -->
+        <div id="pwa-install-banner" class="hidden mb-4 rounded-2xl bg-teal-50/90 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800/80 px-4 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-brand inline-flex items-center justify-center shrink-0">
+              <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-900 dark:text-white truncate">Pasang <?= esc($brand['app_name']) ?> di Perangkat</div>
+              <div class="text-[11px] text-slate-600 dark:text-slate-300">Akses lebih cepat dari layar utama &amp; terima notifikasi langsung.</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="window.PwaInstall.prompt()" class="btn-primary text-xs py-1.5 px-3">Pasang</button>
+            <button type="button" onclick="window.PwaInstall.dismissBanner()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Tutup banner">
+              <svg width="14" height="14" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
         <?php if ($msg = session()->getFlashdata('success')): ?>
           <div class="mb-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/25 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200" role="status">
             <?= esc($msg) ?>
@@ -254,12 +283,24 @@ $sheetItems    = array_values(array_filter($allItems, static fn ($i) => ! in_arr
         </a>
       <?php endforeach; ?>
       <?php if ($currentUser !== null): ?>
-        <div class="pt-2 mt-2 border-t border-slate-200/70 dark:border-zinc-800 grid grid-cols-2 gap-2 px-1 pb-2">
-          <a href="<?= base_url('password/change') ?>" class="btn-secondary text-sm">Ganti Password</a>
-          <form method="post" action="<?= base_url('logout') ?>">
-            <?= csrf_field() ?>
-            <button type="submit" class="w-full min-h-[40px] rounded-2xl text-sm font-semibold bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">Keluar</button>
-          </form>
+        <div class="pt-2 mt-2 border-t border-slate-200/70 dark:border-zinc-800 space-y-2 px-1 pb-2">
+          <div class="grid grid-cols-1 gap-2">
+            <button type="button" data-pwa-install-btn onclick="closeIosSheet(); window.PwaInstall.prompt();" class="hidden w-full flex items-center justify-center gap-2 min-h-[40px] rounded-2xl text-sm font-semibold bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+              <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+              <span>Pasang Aplikasi ke HP</span>
+            </button>
+            <button type="button" data-notif-enable-btn onclick="closeIosSheet(); window.DeviceNotify.requestPermission();" class="hidden w-full flex items-center justify-center gap-2 min-h-[40px] rounded-2xl text-sm font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+              <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><?= $icons['notifications'] ?></svg>
+              <span>Aktifkan Notifikasi Perangkat</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <a href="<?= base_url('password/change') ?>" class="btn-secondary text-sm">Ganti Password</a>
+            <form method="post" action="<?= base_url('logout') ?>">
+              <?= csrf_field() ?>
+              <button type="submit" class="w-full min-h-[40px] rounded-2xl text-sm font-semibold bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">Keluar</button>
+            </form>
+          </div>
         </div>
       <?php endif; ?>
     </div>
@@ -285,6 +326,30 @@ $sheetItems    = array_values(array_filter($allItems, static fn ($i) => ! in_arr
       </div>
     </nav>
   <?php endif; ?>
+
+  <!-- Modal Panduan Instalasi ke Perangkat (iOS Safari & Browser Manual) -->
+  <div id="ios-install-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4" onclick="if (event.target === this) window.PwaInstall.closeIosModal()">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold">Pasang <?= esc($brand['app_name']) ?> ke Perangkat</h2>
+        <button type="button" onclick="window.PwaInstall.closeIosModal()" class="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">Tutup</button>
+      </div>
+      <div class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div class="rounded-xl bg-slate-50 dark:bg-zinc-800/70 p-3 space-y-1">
+          <div class="font-semibold text-slate-900 dark:text-white">iPhone / iPad (Safari)</div>
+          <p>1. Ketuk ikon <strong>Share</strong> (kotak dengan panah ke atas) di bawah layar.</p>
+          <p>2. Pilih <strong>Add to Home Screen / Tambah ke Layar Utama</strong>.</p>
+          <p>3. Ketuk <strong>Add / Tambah</strong>.</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-zinc-800/70 p-3 space-y-1">
+          <div class="font-semibold text-slate-900 dark:text-white">Android (Chrome) / Desktop</div>
+          <p>1. Ketuk menu titik tiga (<strong>⋮</strong>) di pojok kanan atas browser.</p>
+          <p>2. Pilih <strong>Install app / Pasang aplikasi</strong> atau <strong>Tambahkan ke Layar Utama</strong>.</p>
+        </div>
+      </div>
+      <button type="button" onclick="window.PwaInstall.closeIosModal()" class="btn-primary w-full text-sm">Mengerti</button>
+    </div>
+  </div>
 
   <script src="<?= base_url('assets/js/app.js') ?>?v=<?= $jsVer ?>"></script>
   <script>

@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Services\BrandingService;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 
 class SettingController extends BaseController
 {
@@ -15,6 +16,72 @@ class SettingController extends BaseController
     private function brandingService(): BrandingService
     {
         return new BrandingService(db_connect(), service('settings'), service('audit'));
+    }
+
+    /**
+     * Web App Manifest dinamis agar ikon, nama, warna tema, dan splash screen PWA
+     * otomatis mengikuti Logo & Nama Sistem dari halaman Pengaturan.
+     */
+    public function manifest(): ResponseInterface
+    {
+        $brand     = $this->brandingService()->get();
+        $appName   = (string) ($brand['app_name'] ?? 'Absensi');
+        $shortName = mb_strlen($appName) > 20 ? mb_substr($appName, 0, 20) : $appName;
+        $tagline   = trim((string) ($brand['app_tagline'] ?? ''));
+        $themeHex  = (string) ($brand['palette']['c600'] ?? '#0f766e');
+        $bgHex     = ! empty($brand['bg_color']) ? (string) $brand['bg_color'] : '#f8fafc';
+
+        $icons = [];
+        if (! empty($brand['logo_path'])) {
+            $relPath  = ltrim((string) $brand['logo_path'], '/');
+            $fullPath = FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $relPath);
+            $ext      = strtolower(pathinfo($relPath, PATHINFO_EXTENSION));
+            $mimeMap  = [
+                'png'  => 'image/png',
+                'jpg'  => 'image/jpeg',
+                'jpeg' => 'image/jpeg',
+                'webp' => 'image/webp',
+                'svg'  => 'image/svg+xml',
+            ];
+            $mime = $mimeMap[$ext] ?? 'image/png';
+            if (is_file($fullPath)) {
+                $ver     = (string) (@filemtime($fullPath) ?: '1');
+                $logoUrl = base_url($relPath) . '?v=' . $ver;
+                if ($mime === 'image/svg+xml') {
+                    $icons[] = ['src' => $logoUrl, 'sizes' => 'any', 'type' => $mime, 'purpose' => 'any maskable'];
+                } else {
+                    $icons[] = ['src' => $logoUrl, 'sizes' => '192x192', 'type' => $mime, 'purpose' => 'any'];
+                    $icons[] = ['src' => $logoUrl, 'sizes' => '512x512', 'type' => $mime, 'purpose' => 'any maskable'];
+                }
+            }
+        }
+
+        if ($icons === []) {
+            $icons[] = [
+                'src'     => base_url('assets/icons/icon.svg'),
+                'sizes'   => 'any',
+                'type'    => 'image/svg+xml',
+                'purpose' => 'any maskable',
+            ];
+        }
+
+        $manifest = [
+            'name'             => $appName,
+            'short_name'       => $shortName,
+            'description'      => $tagline !== '' ? $tagline : 'Aplikasi absensi geofence dan verifikasi wajah.',
+            'start_url'        => base_url('attendance'),
+            'scope'            => rtrim(base_url(), '/') . '/',
+            'display'          => 'standalone',
+            'background_color' => $bgHex,
+            'theme_color'      => $themeHex,
+            'lang'             => 'id',
+            'icons'            => $icons,
+        ];
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/manifest+json; charset=utf-8')
+            ->setHeader('Cache-Control', 'no-cache, must-revalidate')
+            ->setBody((string) json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     }
 
     public function index(): string

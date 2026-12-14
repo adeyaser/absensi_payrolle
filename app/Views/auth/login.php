@@ -14,7 +14,7 @@ $cssVer  = @filemtime(FCPATH . 'assets/css/app.css') ?: '1';
   <meta name="apple-mobile-web-app-title" content="<?= esc($brand['app_name']) ?>">
   <meta name="app-base" content="<?= esc(rtrim(base_url(), '/')) ?>">
   <title>Masuk — <?= esc($brand['app_name']) ?></title>
-  <link rel="manifest" href="<?= base_url('manifest.webmanifest') ?>">
+  <link rel="manifest" href="<?= base_url('manifest.json') ?>">
   <link rel="icon" href="<?= esc($logoUrl ?? base_url('assets/icons/icon.svg')) ?>">
   <link rel="apple-touch-icon" href="<?= esc($logoUrl ?? base_url('assets/icons/icon.svg')) ?>">
   <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= $cssVer ?>">
@@ -26,6 +26,7 @@ $cssVer  = @filemtime(FCPATH . 'assets/css/app.css') ?: '1';
   <style><?= \App\Services\BrandingService::buildInlineCss($brand) ?></style>
 </head>
 <body class="min-h-full flex flex-col justify-center items-center px-4 py-8 safe-top safe-bottom">
+  <?= view('partials/splash', ['brand' => $brand, 'logoUrl' => $logoUrl]) ?>
   <!-- Tombol tema di sudut kanan atas -->
   <button type="button" onclick="toggleTheme()" aria-label="Ganti tema" title="Ganti tema"
           class="fixed top-4 right-4 w-10 h-10 rounded-full ios-bar border flex items-center justify-center text-slate-600 dark:text-zinc-300 shadow-xs">

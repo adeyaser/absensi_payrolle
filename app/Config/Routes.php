@@ -7,7 +7,8 @@ use CodeIgniter\Router\RouteCollection;
  */
 $routes->get('/', static fn () => redirect()->to('/dashboard'));
 
-// Auth publik
+// Auth publik & PWA Manifest dinamis (mengambil logo & nama sistem dari Pengaturan)
+$routes->get('manifest.json', 'SettingController::manifest');
 $routes->get('login', 'AuthController::loginForm');
 $routes->get('captcha', 'AuthController::captcha');
 $routes->post('login', 'AuthController::login', ['filter' => 'throttle:10,60']);
@@ -99,9 +100,10 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('payslips/(:segment)', 'PayslipController::show/$1', ['filter' => 'permission:payslip.view']);
     $routes->get('payslips/(:segment)/print', 'PayslipController::printView/$1', ['filter' => 'permission:payslip.view']);
 
-    // Notifikasi in-app
+    // Notifikasi in-app & polling notifikasi perangkat
     $routes->get('notifications', 'NotificationController::index');
     $routes->post('notifications/read-all', 'NotificationController::markAllRead');
+    $routes->get('api/notifications/poll', 'NotificationController::poll');
 
     // Perangkat, Audit Log & Pengaturan Sistem
     $routes->get('devices', 'DeviceController::index', ['filter' => 'permission:user.view']);
