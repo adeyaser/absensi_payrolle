@@ -4,7 +4,6 @@
   <div class="flex items-center justify-between">
     <div>
       <h1 class="text-xl font-semibold">Parameter Regulasi Payroll</h1>
-      <p class="text-xs text-slate-500 dark:text-slate-400">Parameter dibaca dari tabel ber-versi (`effective_from`), tidak di-hardcode di kode.</p>
     </div>
     <a href="<?= base_url('payroll') ?>" class="btn-secondary">Kembali ke Payroll</a>
   </div>
